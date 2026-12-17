@@ -742,6 +742,26 @@ html[data-font="2"]{--fd:'Bodoni Moda',Georgia,serif;--fb:'Bodoni Moda',Georgia,
 @keyframes idleRing{0%{outline:2px solid rgba(240,223,178,.45);outline-offset:0}70%,100%{outline:2px solid rgba(240,223,178,0);outline-offset:13px}}
 @keyframes hintRing{0%{outline:2px solid rgba(240,223,178,.95);outline-offset:0}100%{outline:2px solid rgba(240,223,178,0);outline-offset:18px}}
 @media (prefers-reduced-motion:reduce){.open-invitation{animation:none}}
+
+/* ===== scroll cue: hidden until opened, then a clear "scroll down" prompt ===== */
+.scroll-cue{position:absolute!important;left:50%!important;bottom:-6px!important;top:auto!important;width:auto!important;height:auto!important;border:0!important;border-radius:0!important;transform:translate(-50%,54px)!important;display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:#f6ecd6;opacity:0!important;visibility:hidden;pointer-events:none;transition:opacity .7s ease .45s,transform .7s cubic-bezier(.2,.8,.2,1) .45s,visibility 0s linear 1.2s!important;-webkit-tap-highlight-color:transparent}
+.scroll-cue .sc-label,.scroll-cue .sc-mouse,.scroll-cue .sc-chev{position:relative;left:auto;top:auto;width:auto;height:auto;background:none;transform:none;animation:none;border-radius:0;opacity:1}
+.scroll-cue .sc-label{white-space:nowrap;font:400 10px var(--fl);letter-spacing:.32em;text-transform:uppercase;color:#f0dfb2;text-shadow:0 2px 10px rgba(0,0,0,.6);padding-left:.32em}
+.scroll-cue .sc-mouse{position:relative;display:block;width:24px;height:38px;border-radius:999px;border:1.5px solid rgba(246,236,214,.85);border-radius:999px;box-shadow:0 2px 14px rgba(0,0,0,.35)}
+.scroll-cue .sc-mouse span{position:absolute;left:50%;top:7px;width:3px;height:8px;border-radius:99px;background:#ffe7a3;transform:translateX(-50%);animation:scrollDot 1.4s ease-in-out infinite}
+.scroll-cue .sc-chev{display:flex;flex-direction:column;align-items:center;margin-top:-2px}
+.sc-chev i{display:block;width:9px;height:9px;border-right:1.5px solid #d7b66d;border-bottom:1.5px solid #d7b66d;transform:rotate(45deg);margin-top:-3px;opacity:0;animation:chevFlow 1.6s ease-in-out infinite}
+.sc-chev i:nth-child(2){animation-delay:.2s}
+@keyframes chevFlow{0%{opacity:0;transform:translateY(-4px) rotate(45deg)}40%{opacity:1}100%{opacity:0;transform:translateY(5px) rotate(45deg)}}
+.cover.is-open .scroll-cue{opacity:1!important;visibility:visible;pointer-events:auto;transform:translate(-50%,38px)!important;transition:opacity .7s ease .45s,transform .7s cubic-bezier(.2,.8,.2,1) .45s,visibility 0s!important;animation:cueBob 2.2s ease-in-out 1.4s infinite}
+.cover.is-open.scrolled .scroll-cue{opacity:0!important;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility 0s linear .4s!important}
+@keyframes cueBob{0%,100%{translate:0 0}50%{translate:0 6px}}
+
+/* ===== locked cover: rubber-band pull when someone tries to scroll ===== */
+.cover-photo,.cover-kicker,.cover-title,.cover-details{will-change:translate}
+.cover.springing .cover-photo,.cover.springing .cover-kicker,.cover.springing .cover-title,.cover.springing .cover-details{transition:translate .75s cubic-bezier(.25,1.6,.45,1)}
+.cover-photo img{transform-origin:50% 0%}
+@media (prefers-reduced-motion:reduce){.sc-chev i,.sc-mouse span{animation:none;opacity:1}.cover.is-open .scroll-cue{animation:none}}
 </style>
 </head>
 <body>
@@ -753,7 +773,7 @@ html[data-font="2"]{--fd:'Bodoni Moda',Georgia,serif;--fb:'Bodoni Moda',Georgia,
   <div class="cover-details">
     <p class="cover-invitation-line">Join us as we begin forever</p>
     <button class="open-invitation" id="openInvitation">Open your invitation <span aria-hidden="true">✦</span></button>
-    <span class="scroll-cue" aria-hidden="true"><span></span></span>
+    <a class="scroll-cue" href="#date-reveal" aria-label="Scroll down to continue"><span class="sc-label">Scroll down</span><span class="sc-mouse"><span></span></span><span class="sc-chev" aria-hidden="true"><i></i><i></i></span></a>
   </div>
 </section>
 
@@ -935,23 +955,45 @@ html[data-font="2"]{--fd:'Bodoni Moda',Georgia,serif;--fb:'Bodoni Moda',Georgia,
   inv.classList.add('opened');
   if(window.__paintScratch)window.__paintScratch();
   document.getElementById('cover').classList.add('is-open');
+  /* gentle peek: glide down a little so guests see the page continues */
+  var peek=Math.round(Math.min(150,window.innerHeight*.18)),stop=false;
+  function halt(){stop=true}
+  ['touchstart','wheel','keydown','pointerdown'].forEach(function(ev){window.addEventListener(ev,halt,{passive:true,once:true})});
+  setTimeout(function(){
+   if(stop||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   var y0=window.scrollY||0,t0=performance.now(),D=1100;
+   (function step(now){if(stop)return;var t=Math.min(1,(now-t0)/D),k=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    window.scrollTo(0,y0+peek*k);if(t<1)requestAnimationFrame(step)})(t0);
+  },650);
+  window.__peek=peek;
  });
 
- /* trying to scroll the locked cover gives a little springy nudge and points at the button */
- var btn=document.getElementById('openInvitation'),nudgeAt=0;
- function nudge(){
-  if(opened)return;
-  var n=Date.now();if(n-nudgeAt<800)return;nudgeAt=n;
-  tap('light');
-  var d=document.querySelector('.cover-details'),im=document.querySelector('.cover-photo img');
-  if(d&&d.animate)d.animate([{translate:'0 0'},{translate:'0 -14px'},{translate:'0 0'}],{duration:560,easing:'cubic-bezier(.3,1.5,.5,1)'});
-  if(im&&im.animate)im.animate([{scale:'1'},{scale:'1.035'},{scale:'1'}],{duration:700,easing:'ease-out'});
-  btn.classList.remove('hint');void btn.offsetWidth;btn.classList.add('hint');
-  setTimeout(function(){btn.classList.remove('hint')},1000);
- }
- window.addEventListener('wheel',nudge,{passive:true});
- window.addEventListener('touchmove',nudge,{passive:true});
- window.addEventListener('keydown',function(e){if([' ','ArrowDown','PageDown','End','ArrowUp'].indexOf(e.key)>-1)nudge()});
+ /* trying to scroll the locked cover: the scene pulls up like it wants to move, then springs back */
+ var btn=document.getElementById('openInvitation'),cover=document.getElementById('cover');
+ var layers=[[document.querySelector('.cover-photo'),.6],[document.querySelector('.cover-kicker'),.55],[document.querySelector('.cover-title'),.55],[document.querySelector('.cover-details'),.8]];
+ var pull=0,startY=null,wheelAcc=0,wheelT=0,hintAt=0,MAX=Math.min(120,window.innerHeight*.14);
+ function band(d){return MAX*(1-Math.exp(-Math.max(0,d)/(MAX*2.4)))}
+ function setPull(o){pull=o;layers.forEach(function(l){if(l[0])l[0].style.translate='0 '+(-o*l[1]).toFixed(1)+'px'});
+  var im=document.querySelector('.cover-photo img');if(im)im.style.scale=(1+(o*.6+6*(o>0))/Math.max(400,cover.offsetHeight)*1.1).toFixed(4)}
+ function hint(){var n=Date.now();if(n-hintAt<900)return;hintAt=n;tap('light');
+  btn.classList.remove('hint');void btn.offsetWidth;btn.classList.add('hint');setTimeout(function(){btn.classList.remove('hint')},1000)}
+ function release(){if(!pull&&!wheelAcc)return;cover.classList.add('springing');setPull(0);wheelAcc=0;
+  setTimeout(function(){cover.classList.remove('springing')},780);hint()}
+ window.addEventListener('touchstart',function(e){if(opened)return;startY=e.touches[0].clientY;cover.classList.remove('springing')},{passive:true});
+ window.addEventListener('touchmove',function(e){if(opened||startY===null)return;setPull(band(startY-e.touches[0].clientY))},{passive:true});
+ window.addEventListener('touchend',function(){if(opened)return;startY=null;release()},{passive:true});
+ window.addEventListener('touchcancel',function(){if(opened)return;startY=null;release()},{passive:true});
+ window.addEventListener('wheel',function(e){if(opened)return;if(e.deltaY<=0&&!wheelAcc)return;
+  cover.classList.remove('springing');wheelAcc=Math.max(0,wheelAcc+e.deltaY);setPull(band(wheelAcc*.9));
+  clearTimeout(wheelT);wheelT=setTimeout(release,140)},{passive:true});
+ window.addEventListener('keydown',function(e){if(opened)return;if([' ','ArrowDown','PageDown','End'].indexOf(e.key)>-1){
+  if(e.target===btn&&e.key===' ')return;cover.classList.add('springing');setPull(MAX*.55);setTimeout(release,180)}});
+ btn.addEventListener('click',function(){cover.classList.remove('springing');setPull(0)});
+
+ /* scroll cue: glide to the date card, and fade away once guests start scrolling */
+ var cue=document.querySelector('.scroll-cue');
+ if(cue)cue.addEventListener('click',function(e){e.preventDefault();var t=document.getElementById('date-reveal');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
+ window.addEventListener('scroll',function(){if(opened)cover.classList.toggle('scrolled',(window.scrollY||0)>(window.__peek||0)+70)},{passive:true});
 })();
 
 function updateWeddingCountdown(){
