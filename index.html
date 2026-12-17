@@ -761,6 +761,9 @@ html[data-font="2"]{--fd:'Bodoni Moda',Georgia,serif;--fb:'Bodoni Moda',Georgia,
 .cover-photo,.cover-kicker,.cover-title,.cover-details{will-change:translate}
 .cover.springing .cover-photo,.cover.springing .cover-kicker,.cover.springing .cover-title,.cover.springing .cover-details{transition:translate .75s cubic-bezier(.25,1.6,.45,1)}
 .cover-photo img{transform-origin:50% 0%}
+.cover{transition:height 1.1s cubic-bezier(.65,0,.35,1) .35s}
+.cover.is-open{height:80svh!important}
+.cover.is-open+#invitation .scratch-reveal{box-shadow:inset 0 14px 22px -14px rgba(0,0,0,.18)}
 @media (prefers-reduced-motion:reduce){.sc-chev i,.sc-mouse span{animation:none;opacity:1}.cover.is-open .scroll-cue{animation:none}}
 </style>
 </head>
@@ -955,17 +958,6 @@ html[data-font="2"]{--fd:'Bodoni Moda',Georgia,serif;--fb:'Bodoni Moda',Georgia,
   inv.classList.add('opened');
   if(window.__paintScratch)window.__paintScratch();
   document.getElementById('cover').classList.add('is-open');
-  /* gentle peek: glide down a little so guests see the page continues */
-  var peek=Math.round(Math.min(150,window.innerHeight*.18)),stop=false;
-  function halt(){stop=true}
-  ['touchstart','wheel','keydown','pointerdown'].forEach(function(ev){window.addEventListener(ev,halt,{passive:true,once:true})});
-  setTimeout(function(){
-   if(stop||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-   var y0=window.scrollY||0,t0=performance.now(),D=1100;
-   (function step(now){if(stop)return;var t=Math.min(1,(now-t0)/D),k=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-    window.scrollTo(0,y0+peek*k);if(t<1)requestAnimationFrame(step)})(t0);
-  },650);
-  window.__peek=peek;
  });
 
  /* trying to scroll the locked cover: the scene pulls up like it wants to move, then springs back */
@@ -993,7 +985,7 @@ html[data-font="2"]{--fd:'Bodoni Moda',Georgia,serif;--fb:'Bodoni Moda',Georgia,
  /* scroll cue: glide to the date card, and fade away once guests start scrolling */
  var cue=document.querySelector('.scroll-cue');
  if(cue)cue.addEventListener('click',function(e){e.preventDefault();var t=document.getElementById('date-reveal');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
- window.addEventListener('scroll',function(){if(opened)cover.classList.toggle('scrolled',(window.scrollY||0)>(window.__peek||0)+70)},{passive:true});
+ window.addEventListener('scroll',function(){if(opened)cover.classList.toggle('scrolled',(window.scrollY||0)>70)},{passive:true});
 })();
 
 function updateWeddingCountdown(){
